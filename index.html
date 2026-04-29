@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blessed Clouting | Exclusive Collection</title>
+    <style>
+        :root { 
+            --p: #000000; 
+            --d: #D4AF37; 
+            --d-gradient: linear-gradient(135deg, #D4AF37 0%, #F9E498 50%, #D4AF37 100%);
+            --w: #ffffff; 
+            --bg: #050505; 
+            --card-bg: #111111;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        
+        body { background: var(--bg); color: var(--w); min-height: 100vh; }
+
+        header { 
+            background: rgba(0, 0, 0, 0.95); 
+            backdrop-filter: blur(10px);
+            color: var(--d); 
+            padding: 20px 5%; 
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .logo { 
+            font-weight: 800; letter-spacing: 6px; font-size: 1.4rem; 
+            background: var(--d-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* Vitrine Otimizada para até 50 itens */
+        .vitrine { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); 
+            gap: 20px; padding: 25px 5%; 
+            max-width: 1400px; margin: 0 auto;
+        }
+
+        .card { 
+            background: var(--card-bg); 
+            border-radius: 15px; overflow: hidden; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5); position: relative;
+            display: flex; flex-direction: column;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); border-color: var(--d); }
+
+        .card img { width: 100%; height: 220px; object-fit: cover; cursor: zoom-in; }
+        
+        .info { padding: 12px; text-align: center; flex-grow: 1; }
+        .info h4 { font-size: 0.85rem; text-transform: uppercase; margin-bottom: 5px; color: #bbb; }
+        .price { color: var(--d); font-weight: 700; font-size: 1.1rem; }
+
+        .btn-add { 
+            background: var(--d-gradient); color: var(--p); border: none; 
+            padding: 12px; cursor: pointer; font-weight: 800; width: 100%;
+            text-transform: uppercase; font-size: 0.75rem;
+        }
+
+        /* Modais */
+        #modal-admin, #modal-zoom { 
+            display: none; position: fixed; inset: 0; 
+            background: rgba(0,0,0,0.95); z-index: 1000; 
+            align-items: center; justify-content: center; padding: 20px;
+        }
+
+        #modal-zoom img { max-width: 90%; max-height: 85vh; border-radius: 10px; border: 1px solid var(--d); }
+
+        .box { 
+            background: #0f0f0f; padding: 30px; border-radius: 20px; width: 100%; 
+            max-width: 400px; border: 1px solid var(--d);
+        }
+
+        input, textarea { 
+            width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #222; 
+            border-radius: 10px; background: #000; color: #fff; outline: none;
+        }
+        input:focus { border-color: var(--d); }
+        
+        /* Carrinho Lateral */
+        #cart-sidebar {
+            position: fixed; top: 0; right: -100%; width: 340px; height: 100%;
+            background: #0a0a0a; z-index: 1100; box-shadow: -10px 0 30px rgba(0,0,0,0.8);
+            transition: 0.4s cubic-bezier(0.77, 0, 0.175, 1); padding: 25px; display: flex; flex-direction: column;
+            border-left: 1px solid var(--d);
+            overflow-y: auto;
+        }
+        #cart-sidebar.active { right: 0; }
+
+        .btn-header { 
+            background: none; border: 1px solid var(--d); 
+            color: var(--d); padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: bold;
+        }
+
+        @media (max-width: 480px) { .vitrine { grid-template-columns: 1fr 1fr; gap: 12px; } #cart-sidebar { width: 100%; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">BLESSED</div>
+    <div>
+        <button class="btn-header" onclick="toggleCart()">🛒 <span id="cart-count">0</span></button>
+        <button class="btn-header" onclick="abrirAdmin()" style="margin-left: 8px;">ADMIN</button>
+    </div>
+</header>
+
+<div id="vitrine" class="vitrine"></div>
+
+<div id="modal-zoom" onclick="this.style.display='none'">
+    <img id="img-zoom" src="">
+</div>
+
+<div id="cart-sidebar">
+    <h2 style="color: var(--d); margin-bottom: 20px;">MEU CARRINHO</h2>
+    <div id="cart-items" style="flex-grow: 1; overflow-y: auto;"></div>
+    
+    <div style="border-top: 1px solid #222; padding-top: 15px;">
+        <input type="text" id="cart-nome" placeholder="Nome do Cliente">
+        <input type="text" id="cart-tel" placeholder="WhatsApp (00) 00000-0000">
+        <textarea id="cart-end" placeholder="Endereço para Entrega"></textarea>
+        
+        <div style="display: flex; justify-content: space-between; margin: 15px 0;">
+            <span>Total:</span>
+            <span style="color: var(--d); font-weight: 800;">R$ <span id="cart-total">0.00</span></span>
+        </div>
+        
+        <button onclick="finalizarCompra()" style="width: 100%; background: #25d366; color: #fff; border: none; padding: 15px; font-weight: bold; border-radius: 12px; cursor: pointer;">ENVIAR PARA WHATSAPP</button>
+        <button onclick="toggleCart()" style="width: 100%; background: transparent; color: #555; border: none; padding: 10px; cursor: pointer;">Fechar</button>
+    </div>
+</div>
+
+<div id="modal-admin">
+    <div class="box">
+        <h2 style="color: var(--d); margin-bottom: 15px;">Novo Produto</h2>
+        <input type="text" id="nome" placeholder="Nome da Peça">
+        <input type="number" id="preco" placeholder="Valor">
+        <input type="file" id="foto" accept="image/*" style="border: 1px dashed var(--d); padding: 8px;">
+        <button onclick="salvarEIrParaVitrine()" style="width: 100%; background: var(--d-gradient); color: var(--p); border: none; padding: 15px; border-radius: 12px; cursor: pointer; font-weight: 800; margin-top: 15px;">SALVAR E PUBLICAR</button>
+        <button onclick="fecharAdmin()" style="width: 100%; background: none; border: none; color: #555; margin-top: 10px; cursor: pointer;">CANCELAR</button>
+    </div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('blessed_final_v50')) || [];
+    let cart = [];
+    let isAdmin = false;
+
+    function render() {
+        const v = document.getElementById('vitrine');
+        v.innerHTML = "";
+        
+        // Limite visual de 50 itens
+        const exibicao = db.slice(0, 50);
+
+        exibicao.forEach((p, i) => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `
+                ${isAdmin ? `<button onclick="remover(${i})" style="position:absolute;top:8px;right:8px;background:red;color:#fff;border:none;width:25px;height:25px;border-radius:50%;z-index:5;cursor:pointer;">✕</button>` : ''}
+                <img src="${p.img}" onclick="darZoom('${p.img}')">
+                <div class="info">
+                    <h4>${p.nome}</h4>
+                    <p class="price">R$ ${parseFloat(p.preco).toFixed(2)}</p>
+                </div>
+                <button class="btn-add" onclick="addToCart(${i})">Adicionar</button>
+            `;
+            v.appendChild(div);
+        });
+    }
+
+    function darZoom(src) {
+        document.getElementById('img-zoom').src = src;
+        document.getElementById('modal-zoom').style.display = 'flex';
+    }
+
+    function toggleCart() { document.getElementById('cart-sidebar').classList.toggle('active'); }
+
+    function addToCart(i) {
+        cart.push(db[i]);
+        updateCart();
+        if(!document.getElementById('cart-sidebar').classList.contains('active')) toggleCart();
+    }
+
+    function updateCart() {
+        const itemsDiv = document.getElementById('cart-items');
+        document.getElementById('cart-count').innerText = cart.length;
+        itemsDiv.innerHTML = cart.map((item, index) => `
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px; background:#111; padding:10px; border-radius:8px; font-size:0.9rem;">
+                <span>${item.nome}</span>
+                <span style="color:var(--d)">R$ ${parseFloat(item.preco).toFixed(2)} <button onclick="removeItem(${index})" style="background:none; border:none; color:red; margin-left:8px; cursor:pointer;">✕</button></span>
+            </div>
+        `).join('');
+        const total = cart.reduce((acc, curr) => acc + parseFloat(curr.preco), 0);
+        document.getElementById('cart-total').innerText = total.toFixed(2);
+    }
+
+    function removeItem(index) { cart.splice(index, 1); updateCart(); }
+
+    function finalizarCompra() {
+        const cliente = document.getElementById('cart-nome').value;
+        const tel = document.getElementById('cart-tel').value;
+        const end = document.getElementById('cart-end').value;
+        
+        if(cart.length === 0 || !cliente || !tel || !end) return alert("Preencha todos os dados de entrega!");
+        
+        let msg = "*PEDIDO BLESSED CLOUTING*%0A%0A";
+        msg += `👤 *Nome:* ${cliente}%0A📞 *Tel:* ${tel}%0A📍 *Endereço:* ${end}%0A%0A*ITENS:*%0A`;
+        cart.forEach(item => msg += `• ${item.nome}: R$ ${parseFloat(item.preco).toFixed(2)}%0A`);
+        msg += `%0A*TOTAL: R$ ${document.getElementById('cart-total').innerText}*`;
+        
+        window.open(`https://wa.me/558393272198?text=${msg}`, '_blank');
+    }
+
+    function abrirAdmin() {
+        if(prompt("Senha:") === "San1") {
+            isAdmin = true;
+            document.getElementById('modal-admin').style.display = 'flex';
+            render();
+        } else alert("Acesso negado.");
+    }
+
+    function fecharAdmin() { 
+        document.getElementById('modal-admin').style.display = 'none'; 
+        isAdmin = false; 
+        render(); 
+    }
+
+    function salvarEIrParaVitrine() {
+        const n = document.getElementById('nome').value;
+        const pr = document.getElementById('preco').value;
+        const f = document.getElementById('foto').files[0];
+        
+        if(!n || !pr || !f) return alert("Preencha tudo!");
+        if(db.length >= 50) return alert("Limite de 50 produtos atingido!");
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.src = e.target.result;
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                // Redimensionamento para manter leveza
+                canvas.width = 600; canvas.height = (img.height * 600) / img.width;
+                ctx.drawImage(img, 0, 0, 600, canvas.height);
+                
+                db.push({ nome: n, preco: pr, img: canvas.toDataURL('image/jpeg', 0.6) });
+                localStorage.setItem('blessed_final_v50', JSON.stringify(db));
+                
+                // Limpa campos e volta direto para a vitrine
+                document.getElementById('nome').value = "";
+                document.getElementById('preco').value = "";
+                document.getElementById('foto').value = "";
+                fecharAdmin(); // Esta função já fecha o modal e executa o render()
+                alert("Produto Publicado!");
+            }
+        };
+        reader.readAsDataURL(f);
+    }
+
+    function remover(i) {
+        if(confirm("Remover este item?")) { 
+            db.splice(i, 1); 
+            localStorage.setItem('blessed_final_v50', JSON.stringify(db)); 
+            render(); 
+        }
+    }
+
+    window.onload = render;
+</script>
+</body>
+</html>
